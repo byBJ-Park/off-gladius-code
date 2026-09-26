@@ -57,12 +57,12 @@ ENV_CONFIGS = {
     "CartPole-v1": dict(
         dataset="D_CartPole_medium_mixed_1m.npz", success_threshold=475.0,
         hidden_dim=128, batch_size=1024, lr_q=3e-4, lr_h=3e-3,
-        outer_rounds=20, inner_steps=1000, h_steps_per_q=10,
+        outer_rounds=1, inner_steps=20000, h_steps_per_q=5,
     ),
     "Acrobot-v1": dict(
         dataset="D_Acrobot_medium_mixed_1m.npz", success_threshold=-100.0,
         hidden_dim=128, batch_size=1024, lr_q=3e-4, lr_h=3e-4,
-        outer_rounds=20, inner_steps=1500, h_steps_per_q=5,
+        outer_rounds=10, inner_steps=3000, h_steps_per_q=5,
     ),
     "LunarLander-v3": dict(
         dataset="D_LunarLander_medium_mixed_1m.npz", success_threshold=200.0,

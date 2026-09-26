@@ -414,7 +414,7 @@ def parse_args() -> argparse.Namespace:
         "--seeds",
         type=int,
         nargs="+",
-        default=[0],
+        default=[0, 1, 2, 3, 4],
         help="List of random seeds for multi-seed runs.",
     )
     parser.add_argument("--gamma", type=float, default=0.99)

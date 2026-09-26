@@ -33,53 +33,54 @@ python datasets/lunarlander_dataCollector.py
 
 ## Main comparison (Table 1, Figure 1)
 
-Run from `methods/<method>/`. Every driver takes `--seeds 0 1 2 3 4`, evaluates
-the current policy every 500 steps over 20 episodes, and writes to `--output_dir`
-(default `results/<env>_<method>_run`) a `learning_curve_*.npz`, a learning-curve
-figure and `summary.json`, which holds the reported cell: mean and std over seeds
-of the mean return over the last 20% of evaluations. The commands below use the
-hyperparameters of the paper.
+Run from `methods/<method>/`. Every driver runs seeds 0-4, evaluates the current
+policy every 500 steps over 20 episodes, and writes to `--output_dir` (default
+`results/<env>_<method>_run`) a `learning_curve_*.npz`, a learning-curve figure and
+`summary.json`, which holds the reported cell: mean and std over seeds of the mean
+return over the last 20% of evaluations. The commands below pass the selected
+hyperparameters of the paper (Table 4); everything else (gamma 0.99, batch size
+1024, two hidden layers of 128 units, 20k / 30k / 50k iterations) is the script default.
 
 Off-GLADIUS
 ```
-python off_gladius_cartpole.py    --seeds 0 1 2 3 4 --train_temperature 1.0 --lr_q 3e-4 --lr_xi 3e-3 --xi_steps_per_q 5  --batch_size 1024 --train_steps 20000 --param_clip 10.0
-python off_gladius_acrobot.py     --seeds 0 1 2 3 4 --train_temperature 0.1 --lr_q 3e-4 --lr_xi 3e-4 --xi_steps_per_q 5  --batch_size 1024 --train_steps 30000 --param_clip 10.0
-python off_gladius_lunarlander.py --seeds 0 1 2 3 4 --train_temperature 0.1 --lr_q 3e-4 --lr_xi 3e-3 --xi_steps_per_q 10 --batch_size 1024 --train_steps 50000 --param_clip 200.0
+python off_gladius_cartpole.py    --train_temperature 1.0 --lr_xi 3e-3 --lr_q 3e-4 --xi_steps_per_q 5
+python off_gladius_acrobot.py     --train_temperature 0.1 --lr_xi 3e-4 --lr_q 3e-4 --xi_steps_per_q 5
+python off_gladius_lunarlander.py --train_temperature 0.1 --lr_xi 3e-3 --lr_q 3e-4 --xi_steps_per_q 10
 ```
 
 CQL
 ```
-python cql_cartpole.py    --seeds 0 1 2 3 4 --cql_alpha 5.0 --lr 3e-4 --batch_size 1024 --target_update_freq 100 --train_steps 20000
-python cql_acrobot.py     --seeds 0 1 2 3 4 --cql_alpha 5.0 --lr 3e-4 --batch_size 1024 --target_update_freq 100 --train_steps 30000
-python cql_lunarlander.py --seeds 0 1 2 3 4 --cql_alpha 1.0 --lr 1e-3 --batch_size 1024 --target_update_freq 100 --train_steps 50000
+python cql_cartpole.py    --cql_alpha 5.0 --lr 3e-4
+python cql_acrobot.py     --cql_alpha 1.0 --lr 3e-4
+python cql_lunarlander.py --cql_alpha 1.0 --lr 1e-3
 ```
 
 OptiDICE
 ```
-python optidice_cartpole.py    --seeds 0 1 2 3 4 --alpha 1.0 --lr_nu 3e-4 --lr_phi 3e-4 --batch_size 1024 --train_steps 20000 --param_clip 10.0
-python optidice_acrobot.py     --seeds 0 1 2 3 4 --alpha 1.0 --lr_nu 3e-4 --lr_phi 1e-4 --batch_size 1024 --train_steps 30000 --param_clip 10.0
-python optidice_lunarlander.py --seeds 0 1 2 3 4 --alpha 1.0 --lr_nu 3e-4 --lr_phi 3e-4 --batch_size 1024 --train_steps 50000 --param_clip 200.0
+python optidice_cartpole.py    --alpha 1.0 --lr_nu 3e-4 --lr_phi 3e-4
+python optidice_acrobot.py     --alpha 1.0 --lr_nu 3e-4 --lr_phi 3e-4
+python optidice_lunarlander.py --alpha 1.0 --lr_nu 3e-4 --lr_phi 3e-3
 ```
 
-BRM-FPI (outer rounds x inner steps equals the Off-GLADIUS budget)
+BRM-FPI (K x inner_steps equals the Off-GLADIUS budget)
 ```
-python brm_fpi.py --env_name CartPole-v1    --seeds 0 1 2 3 4 --hidden_dim 128 --batch_size 1024 --lr_q 3e-4 --lr_h 3e-3 --outer_rounds 1  --inner_steps 20000 --h_steps_per_q 5
-python brm_fpi.py --env_name Acrobot-v1     --seeds 0 1 2 3 4 --hidden_dim 128 --batch_size 1024 --lr_q 3e-4 --lr_h 3e-4 --outer_rounds 10 --inner_steps 3000  --h_steps_per_q 5
-python brm_fpi.py --env_name LunarLander-v3 --seeds 0 1 2 3 4 --hidden_dim 128 --batch_size 1024 --lr_q 3e-4 --lr_h 3e-3 --outer_rounds 25 --inner_steps 2000  --h_steps_per_q 10
+python brm_fpi.py --env_name CartPole-v1    --outer_rounds 1  --inner_steps 20000 --lr_h 3e-3 --lr_q 3e-4 --h_steps_per_q 5
+python brm_fpi.py --env_name Acrobot-v1     --outer_rounds 10 --inner_steps 3000  --lr_h 3e-4 --lr_q 3e-4 --h_steps_per_q 5
+python brm_fpi.py --env_name LunarLander-v3 --outer_rounds 25 --inner_steps 2000  --lr_h 3e-3 --lr_q 3e-4 --h_steps_per_q 10
 ```
 
-SBEED (one dual step per primal step, eta = 0.1)
+SBEED (one dual step per primal step)
 ```
-python sbeed_cartpole.py    --seeds 0 1 2 3 4 --lam 0.1  --lr_v 3e-4 --lr_rho 3e-3 --rho_steps_per_update 1 --train_steps 20000
-python sbeed_acrobot.py     --seeds 0 1 2 3 4 --lam 0.01 --lr_v 3e-5 --lr_rho 3e-3 --rho_steps_per_update 1 --train_steps 30000
-python sbeed_lunarlander.py --seeds 0 1 2 3 4 --lam 0.01 --lr_v 3e-4 --lr_rho 3e-4 --rho_steps_per_update 1 --train_steps 50000
+python sbeed_cartpole.py    --lam 0.1  --eta 0.1 --lr_v 3e-4 --lr_rho 3e-3
+python sbeed_acrobot.py     --lam 0.01 --eta 0.1 --lr_v 3e-5 --lr_rho 3e-3
+python sbeed_lunarlander.py --lam 0.01 --eta 0.1 --lr_v 3e-4 --lr_rho 3e-4
 ```
 
 BC
 ```
-python bc_cartpole.py --seeds 0 1 2 3 4
-python bc_acrobot.py --seeds 0 1 2 3 4
-python bc_lunarlander.py --seeds 0 1 2 3 4
+python bc_cartpole.py
+python bc_acrobot.py
+python bc_lunarlander.py
 ```
 
 ## Ablations (lambda, xi steps)

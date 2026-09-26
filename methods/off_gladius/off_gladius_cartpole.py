@@ -413,7 +413,7 @@ def parse_args() -> argparse.Namespace:
         "--seeds",
         type=int,
         nargs="+",
-        default=[0],
+        default=[0, 1, 2, 3, 4],
         help="List of random seeds for multi-seed runs.",
     )
     parser.add_argument("--gamma", type=float, default=0.99)
@@ -447,7 +447,7 @@ def parse_args() -> argparse.Namespace:
         help="Evaluate every N steps (0 = disable).",
     )
     parser.add_argument("--eval_episodes_online", type=int, default=20)
-    parser.add_argument("--xi_steps_per_q", type=int, default=10)
+    parser.add_argument("--xi_steps_per_q", type=int, default=5)
     parser.add_argument("--batch_size", type=int, default=1024)
     parser.add_argument("--lr_q", type=float, default=3e-4)
     parser.add_argument("--lr_xi", type=float, default=3e-3)
