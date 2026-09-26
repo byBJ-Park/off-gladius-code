@@ -3,4 +3,3 @@ numpy>=1.26
 gymnasium>=1.0
 matplotlib>=3.8
 scipy>=1.10
-minatar>=1.0.15

@@ -10,7 +10,6 @@ datasets/    data collectors for CartPole-v1, Acrobot-v1, LunarLander-v3
 methods/     Off-GLADIUS, CQL, OptiDICE, BRM-FPI, SBEED, BC — one driver per environment
 ablation/    collection/plotting of the lambda and xi-steps ablations
 frozenlake/  tabular FrozenLake study with exact Q* (value error and Bellman residual)
-minatar/     MinAtar (Breakout, Freeway, Space Invaders): behaviour DQN, datasets, Off-GLADIUS vs CQL
 plotting/    figure and table scripts
 ```
 
@@ -19,8 +18,7 @@ plotting/    figure and table scripts
 ```
 pip install -r requirements.txt
 ```
-`box2d` is needed for LunarLander-v3 (`pip install "gymnasium[box2d]"`), `minatar` for the
-MinAtar experiments.
+`box2d` is needed for LunarLander-v3 (`pip install "gymnasium[box2d]"`).
 
 ## Datasets
 
@@ -32,9 +30,6 @@ python datasets/cartpole_dataCollector.py
 python datasets/acrobot_dataCollector.py
 python datasets/lunarlander_dataCollector.py
 ```
-MinAtar datasets: `minatar/minatar_dqn.py` (behaviour DQN), `minatar/pick_medium.py`
-(50%-of-final checkpoint), `minatar/minatar_dataCollector.py`; `run_minatar_collect_queue.sh`
-runs the three in sequence.
 
 ## Main comparison (Table 1 / Figure 1)
 
@@ -86,14 +81,3 @@ python plot_frozenlake.py --results_dir results_tab5 --methods off_gladius brm_f
 Non-slippery 8x8 map, lambda = 1e-3, tabular parameterisation; reports
 ||Q - Q*||^2_{2,pi*}, the empirical Bellman residual and the greedy return.
 
-## MinAtar
-
-```
-cd minatar
-python minatar_dqn.py --game breakout --frames 2000000          # behaviour policy (x3 games)
-bash run_minatar_collect_queue.sh                               # medium checkpoints + datasets
-bash run_minatar_sweep.sh; bash run_minatar_sweep_stage2.sh     # Breakout screening
-bash run_minatar_final.sh; bash run_minatar_stage5.sh           # all games, 5 seeds
-python plot_minatar.py --game breakout --og DIR --cql DIR
-```
-The shell runners assume GPUs 0-2 (`GPU=` environment variable in `run_minatar_seed_lane.sh`).
