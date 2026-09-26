@@ -14,7 +14,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import gymnasium as gym
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 _HERE = Path(__file__).resolve().parent
 
 
@@ -256,7 +256,7 @@ def main():
     if args.h_steps_per_q is not None:
         cfg["h_steps_per_q"] = args.h_steps_per_q
 
-    out_dir = Path(args.output_dir) if args.output_dir else _HERE / "results" / f"brm_fpi_{args.env_name.replace('-', '')}"
+    out_dir = Path(args.output_dir) if args.output_dir else _REPO_ROOT / "results" / f"brm_fpi_{args.env_name.replace('-', '')}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print("=" * 70)

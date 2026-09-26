@@ -1,6 +1,7 @@
 Dataset/
 results/
-__pycache__/
 *.npz
 *.pt
+!datasets/behaviour/*.pt
 *.log
+__pycache__/

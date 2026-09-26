@@ -39,7 +39,7 @@ def select_action_from_q(
     return int(rng.choice(len(probs), p=probs))
 
 
-_REPO_ROOT = Path(__file__).resolve().parent
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def default_results_dir(run_name: str) -> str:

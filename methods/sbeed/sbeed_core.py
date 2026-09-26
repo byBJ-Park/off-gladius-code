@@ -14,7 +14,7 @@ import torch.nn.functional as F
 import gymnasium as gym
 from torch.distributions import Categorical
 
-_REPO_ROOT = Path(__file__).resolve().parent
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def to_python_types(obj):

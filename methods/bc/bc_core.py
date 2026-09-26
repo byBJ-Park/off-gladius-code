@@ -15,7 +15,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import gymnasium as gym
 
-_REPO_ROOT = Path(__file__).resolve().parent
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def to_python_types(obj):

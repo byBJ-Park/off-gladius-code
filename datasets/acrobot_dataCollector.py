@@ -1,4 +1,6 @@
 import os
+from pathlib import Path
+_DATASET_DIR = Path(__file__).resolve().parents[1] / "Dataset"
 import random
 from dataclasses import dataclass
 from collections import defaultdict
@@ -31,8 +33,8 @@ class Config:
     env_id: str = "Acrobot-v1"
     seed: int = 42
     
-    ckpt_path: str = "Acrobot-v1/Acrobot-v1_medium.pt" 
-    save_name: str = "Acrobot-v1/D_acrobot_medium_mixed.npz"
+    ckpt_path: str = str(Path(__file__).resolve().parent / "behaviour" / "Acrobot-v1_medium.pt")
+    save_name: str = str(_DATASET_DIR / "D_Acrobot_medium_mixed_1m.npz")
     
     total_steps: int = 1_000_000 
     
@@ -103,12 +105,12 @@ def collect_dataset(cfg: Config):
     return data, ep_returns
 
 if __name__ == "__main__":
-    os.makedirs("Acrobot-v1", exist_ok=True)
+    os.makedirs(_DATASET_DIR, exist_ok=True)
     
     cfg = Config(
         env_id="Acrobot-v1",
-        ckpt_path="Acrobot-v1/Acrobot-v1_medium.pt",
-        save_name="Acrobot-v1/D_acrobot_medium_mixed.npz",
+        ckpt_path=str(Path(__file__).resolve().parent / "behaviour" / "Acrobot-v1_medium.pt"),
+        save_name=str(_DATASET_DIR / "D_Acrobot_medium_mixed_1m.npz"),
         total_steps=1_000_000,
         random_ratio = 0.3  
 

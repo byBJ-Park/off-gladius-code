@@ -1,4 +1,6 @@
 import os, random
+from pathlib import Path
+_DATASET_DIR = Path(__file__).resolve().parents[1] / "Dataset"
 from dataclasses import dataclass
 from collections import defaultdict
 import numpy as np
@@ -30,7 +32,7 @@ class QNetwork(nn.Module):
 class Config:
     env_id: str = "LunarLander-v3"
     seed: int = 1
-    ckpt_path: str = "ddqn_perfect_lunarlander.pt"
+    ckpt_path: str = str(Path(__file__).resolve().parent / "behaviour" / "LunarLander-v3_medium.pt")
     total_steps: int = 1_000_000
     greedy_ratio: float = 0.7
     random_ratio: float = 0.3
@@ -98,7 +100,7 @@ def collect_dataset(cfg: Config):
     return data, ep_returns
 
 if __name__=="__main__":
-    cfg=Config(env_id="LunarLander-v3",seed=1,ckpt_path="ddqn_perfect_lunarlander.pt")
+    cfg=Config(env_id="LunarLander-v3",seed=1,ckpt_path=str(Path(__file__).resolve().parent / "behaviour" / "LunarLander-v3_medium.pt"))
     d, ep_rets = collect_dataset(cfg)
 
     dataset={
@@ -112,7 +114,8 @@ if __name__=="__main__":
         "episode_returns": np.array(ep_rets,np.float32)
     }
 
-    save_name="D_lunarlander_expert_1m.npz"
+    os.makedirs(_DATASET_DIR, exist_ok=True)
+    save_name=str(_DATASET_DIR / "D_LunarLander_medium_mixed_1m.npz")
     np.savez_compressed(save_name,**dataset)
 
     print("Dataset saved:",save_name)
