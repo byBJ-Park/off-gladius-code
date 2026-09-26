@@ -1,11 +1,4 @@
 #!/usr/bin/env python
-"""
-Standalone OptiDICE (closed-form, Lee et al. 2021) learning-curve plot,
-3-panel (CartPole-v1 / Acrobot-v1 / LunarLander-v3), 5 seeds each.
-
-Usage:
-    python plot_optidice.py [--out_path FILE]
-"""
 from __future__ import annotations
 
 import argparse

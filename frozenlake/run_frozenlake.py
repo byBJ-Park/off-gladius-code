@@ -1,20 +1,4 @@
 #!/usr/bin/env python
-"""
-Run Off-GLADIUS / BRM-FPI / SBEED on tabular FrozenLake-v1 8x8 (non-slippery)
-and score each against the exact soft optimum Q*_lambda.
-
-Reported per algorithm, over seeds:
-    ||Q - Q*||^2_{2,pi*}   the paper's weighted value error (exact, not sampled)
-    R_b(Q)                 empirical smoothed Bellman residual on the dataset
-    greedy return          exact discounted return of greedy(Q)
-
-Soft value iteration itself is the "answer key" row: it is the fixed point the
-residual objectives are trying to reach, so its error is zero by construction
-and its return is the ceiling every method is measured against.
-
-Usage:
-    python run_frozenlake.py --algos off_gladius brm_fpi sbeed --seeds 0 1 2 3 4
-"""
 from __future__ import annotations
 
 import argparse

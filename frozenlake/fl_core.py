@@ -1,24 +1,4 @@
 #!/usr/bin/env python
-"""
-Tabular FrozenLake-v1 8x8 testbed for the theory-verification experiment.
-
-The point of this environment is that the entropy-regularised optimum Q*_lambda
-can be computed exactly by soft value iteration, so a learned Q can be scored
-against it with the paper's metric
-
-    ||Q - Q*||^2_{2,pi*}  =  sum_{s,a} d^{pi*}(s,a) ( Q(s,a) - Q*(s,a) )^2 ,
-
-where d^{pi*} is the normalised discounted state-action occupancy of the soft
-optimal policy. Both the metric and the occupancy are computed exactly from the
-transition tables rather than estimated from rollouts.
-
-Every algorithm here uses a *tabular* parameterisation: the parameters are the
-64x4 table entries themselves, so realizability holds exactly and any gap to
-Q*_lambda is an optimisation gap rather than an approximation one. The
-objectives are ported verbatim from the deep implementations used for the main
-results (`methods/off_gladius/*.py`, `methods/brm_fpi/brm_fpi.py`,
-`methods/sbeed/sbeed_core.py`); only the function class changes.
-"""
 from __future__ import annotations
 
 import copy
@@ -32,7 +12,7 @@ import torch
 import torch.nn.functional as F
 import gymnasium as gym
 
-import stochastic_tbrm_frozenlake as st  # transition tables, exact occupancy, soft value iteration
+import fl_tables as st
 
 N_STATES = 64
 N_ACTIONS = 4
@@ -45,7 +25,6 @@ N_ACTIONS = 4
 
 @dataclass
 class Env:
-    """Transition tables plus the quantities derived from them."""
 
     probs: np.ndarray
     next_states: np.ndarray
@@ -97,11 +76,6 @@ class Dataset:
 
 def collect_dataset(env_tables: Env, n_episodes: int, expert_ratio: float,
                     epsilon: float, seed: int, max_steps: int = 200) -> Dataset:
-    """
-    Mixed behaviour data: `expert_ratio` of the episodes follow the soft optimal
-    policy with epsilon-greedy exploration, the rest act uniformly at random.
-    Sampling uses the transition tables directly, so no gym rollout is needed.
-    """
     rng = np.random.default_rng(seed)
     greedy = env_tables.q_star.argmax(axis=1)
 
@@ -141,7 +115,6 @@ def collect_dataset(env_tables: Env, n_episodes: int, expert_ratio: float,
 
 
 def q_error_under_pi_star(env_tables: Env, q: np.ndarray, horizon: int = 400) -> dict:
-    """The paper's ||Q - Q*||^2_{2,pi*}, computed exactly under d^{pi*}."""
     return st.exact_q_l2_metrics_under_policy(
         probs=env_tables.probs, next_states=env_tables.next_states,
         dones=env_tables.dones, q_eval=q, q_reference=env_tables.q_star,
@@ -152,7 +125,6 @@ def q_error_under_pi_star(env_tables: Env, q: np.ndarray, horizon: int = 400) ->
 
 
 def empirical_bellman_residual(env_tables: Env, data: Dataset, q: np.ndarray) -> float:
-    """R_b(Q) = E_D[ (r + gamma V^Q(s') - Q(s,a))^2 ] with the smoothed V^Q."""
     v = st.bellman_value(q, temperature=env_tables.temperature)
     v_next = np.where(data.done, 0.0, v[data.s_next])
     td = data.r + env_tables.gamma * v_next - q[data.s, data.a]
@@ -160,7 +132,6 @@ def empirical_bellman_residual(env_tables: Env, data: Dataset, q: np.ndarray) ->
 
 
 def greedy_policy_return(env_tables: Env, q: np.ndarray, horizon: int = 400) -> float:
-    """Exact discounted return of the greedy policy induced by Q."""
     policy = np.zeros((N_STATES, N_ACTIONS))
     policy[np.arange(N_STATES), q.argmax(axis=1)] = 1.0
     state_dist = env_tables.initial_state_dist.copy()
@@ -199,17 +170,6 @@ _ONE_HOT = torch.eye(N_STATES, dtype=torch.float64)
 
 
 class Function:
-    """
-    A state-action (or state) function under one of two parameterisations.
-
-    `tabular`: the parameters are the table entries themselves, so the soft
-    optimum is exactly representable and any residual gap is an optimisation
-    gap. `mlp`: a small network on the one-hot state, the same function class
-    the deep experiments use, so the gap also contains approximation error.
-
-    Both expose the same three operations the trainers need, which is what lets
-    the training loops below stay identical across parameterisations.
-    """
 
     def __init__(self, n_out: int, mode: str, rng: np.random.Generator,
                  init_scale: float, hidden_dim: int = 64, n_hidden: int = 2):
@@ -238,37 +198,24 @@ class Function:
             raise ValueError(f"unknown parameterisation {mode!r}")
 
     def all(self, s: torch.Tensor) -> torch.Tensor:
-        """Values at every output index for a batch of states: (B, n_out)."""
         return self.table[s] if self.mode == "tabular" else self.net(_ONE_HOT[s])
 
     def at(self, s: torch.Tensor, a: torch.Tensor) -> torch.Tensor:
-        """Value at the taken action: (B,)."""
         return self.all(s).gather(1, a[:, None]).squeeze(1)
 
     def scalar(self, s: torch.Tensor) -> torch.Tensor:
-        """For n_out == 1 heads such as SBEED's V: (B,)."""
         return self.all(s).squeeze(-1)
 
     def parameters(self):
         return self._params
 
     def snapshot(self) -> "Function":
-        """A frozen copy, for CQL's hard-updated target."""
         other = copy.deepcopy(self)
         for p in other._params:
             p.requires_grad_(False)
         return other
 
     def clamp_(self, param_clip: float) -> None:
-        """
-        Box constraint on the parameters, applied after every optimizer step.
-
-        This is part of the algorithms, not a convenience: both the Off-GLADIUS
-        objective and the Antos one carry a negative term, so an unconstrained
-        function class can drive the loss down without bound by inflating
-        V^Q(s') (resp. y) faster than the dual can track it. The deep
-        implementations clamp for the same reason.
-        """
         if param_clip <= 0:
             return
         with torch.no_grad():
@@ -276,7 +223,6 @@ class Function:
                 p.clamp_(-param_clip, param_clip)
 
     def full(self) -> np.ndarray:
-        """The whole table, (N_STATES, n_out), for the exact metrics."""
         with torch.no_grad():
             out = self.table if self.mode == "tabular" else self.net(_ONE_HOT)
         return out.detach().numpy()
@@ -331,14 +277,6 @@ def _record(log: list, step: int, env_tables: Env, data: Dataset, q_np: np.ndarr
 
 
 def train_off_gladius(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
-    """
-    Alternating SGDA on the smoothed, debiased residual:
-
-        xi  <- argmin E[ (xi(s,a) - V^Q(s'))^2 ]                 (dual ascent)
-        Q   <- Q - lr * grad E[ td^2 - gamma^2 (V^Q(s') - xi)^2 ] (primal descent)
-
-    with td = r + gamma V^Q(s') - Q(s,a) and V^Q(s) = lambda logsumexp(Q(s,.)/lambda).
-    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     lam, gamma = env_tables.temperature, env_tables.gamma
@@ -385,13 +323,6 @@ def train_off_gladius(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: in
 
 
 def train_brm_fpi(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
-    """
-    Fitted policy iteration around the min-max Bellman residual:
-
-        min_Q max_h  E[ (y - Q(s,a))^2 - (h(s,a) - y)^2 ],  y = r + gamma Q(s', pi_k(s'))
-
-    with pi_k frozen to greedy(Q) at the start of each outer round.
-    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     gamma = env_tables.gamma
@@ -446,17 +377,6 @@ def train_brm_fpi(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -
 
 
 def train_sbeed(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
-    """
-    Primal-dual SGDA on the smoothed Bellman error embedding:
-
-        delta = r + gamma V(s') - lambda log pi(a|s)
-        L_eta(V, pi; rho) = E[(delta - V(s))^2] - eta E[(delta - rho(s,a))^2]
-
-    V and the policy logits are separate tables here, matching SBEED's (V, pi)
-    parameterisation rather than the Q-centric one the paper proposes. The Q
-    table reported at the end is reconstructed as Q(s,a) = r + gamma V(s') so it
-    can be scored with the same metric; for the deterministic map this is exact.
-    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     lam, gamma = env_tables.temperature, env_tables.gamma
@@ -469,7 +389,6 @@ def train_sbeed(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> 
     opt_rho = torch.optim.Adam(rho.parameters(), lr=cfg.lr_dual)
 
     def q_from_v(v_np: np.ndarray) -> np.ndarray:
-        """Q(s,a) = sum_{s'} P(s'|s,a)[r + gamma V(s')], the greedy read-out of V."""
         v_next = np.where(env_tables.dones, 0.0, v_np[env_tables.next_states])
         return np.sum(env_tables.probs * (env_tables.rewards + gamma * v_next), axis=2)
 
@@ -518,15 +437,6 @@ def train_sbeed(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> 
 
 
 def train_cql(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
-    """
-    L = 0.5 E[(Q(s,a) - y)^2] + alpha_CQL E_s[logsumexp_a Q(s,.) - Q(s,a_D)],
-    with y = r + gamma max_a' Q_target(s',a') and a hard target sync.
-
-    Note the target uses a hard max, so CQL is estimating the unregularised Q*,
-    not the soft Q*_lambda the other methods target. On this MDP the two differ
-    by 4e-6 in the reported metric, far below the gaps being compared, so they
-    are scored against the same reference.
-    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     gamma = env_tables.gamma
@@ -568,18 +478,6 @@ def train_cql(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> di
 
 
 def train_optidice(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
-    """
-    Closed-form chi-squared OptiDICE: a single minimisation in nu with the
-    maximiser w*(e) = max(0, e/alpha + 1) substituted in, plus an advantage
-    regression phi(s,a) ~ e_nu(s,a,s').
-
-    OptiDICE never forms a Q function, so for the shared metric we read one out
-    as Q(s,a) := phi(s,a) + nu(s): phi estimates e_nu = r + gamma nu(s') - nu(s),
-    so the sum estimates r + gamma nu(s'), which is the Q implied by treating nu
-    as the value function. The greedy policy this induces is the same one
-    OptiDICE itself extracts, since w is monotone in phi and nu(s) is constant
-    across the actions of a state.
-    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     gamma, alpha = env_tables.gamma, cfg.alpha

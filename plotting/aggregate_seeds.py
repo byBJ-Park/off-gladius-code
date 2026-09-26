@@ -1,10 +1,4 @@
 #!/usr/bin/env python
-"""Merge per-seed runs (OUTDIR/seed*/learning_curve_*.npz) into one Table-1 cell.
-
-Usage: python aggregate_seeds.py OUTDIR [--window 0.2]
-Writes OUTDIR/summary.json and OUTDIR/learning_curve_merged.npz in the shape the
-multi-seed drivers produce, so plotting and collection scripts can read them.
-"""
 import argparse, json
 from pathlib import Path
 import numpy as np

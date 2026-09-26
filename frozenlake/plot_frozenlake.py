@@ -1,16 +1,4 @@
 #!/usr/bin/env python
-"""
-Figures for the tabular FrozenLake theory-verification runs.
-
-    fl_value_error.png       value error against iteration
-    fl_residual.png          Bellman residual against iteration
-    fl_residual_vs_error.png the residual/value-error relation of Lemma A.6
-
-Both read the per-seed logs written by run_frozenlake.py.
-
-Usage:
-    python plot_frozenlake.py [--results_dir DIR] [--tag TIMESTAMP]
-"""
 from __future__ import annotations
 
 import argparse

@@ -1,19 +1,4 @@
 #!/usr/bin/env python
-"""
-Gather the Off-GLADIUS ablation runs on LunarLander-v3 into results/ablation/,
-and report which cells of each ablation grid are still missing.
-
-Two one-dimensional ablations, sharing the main run as their common baseline
-(lambda = 0.1, xi_steps_per_q = 10):
-
-    temperature:  lambda in {0.01, 0.1, 1.0}   at xi_steps_per_q = 10
-    ascent steps: xi_steps_per_q in {1, 5, 10, 20}  at lambda = 0.1
-
-Each collected cell becomes results/ablation/<ablation>/<cell>/ holding the
-learning curve, a summary.json in the usual schema, and a note recording which
-run it came from. Cells with no run yet are listed as missing so the remaining
-experiments are explicit.
-"""
 from __future__ import annotations
 
 import glob

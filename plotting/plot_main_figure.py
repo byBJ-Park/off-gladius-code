@@ -1,18 +1,4 @@
 #!/usr/bin/env python
-"""
-Main figures: Off-GLADIUS / CQL / OptiDICE / BRM-FPI / SBEED learning curves, one file
-per environment (main_cartpole, main_acrobot, main_lunarlander), with the
-dataset mean return and the solved threshold drawn as horizontal references.
-
-Every curve is the mean over 5 seeds with a +/-1 std band, plotted against the
-primal (Q / nu) update count each run recorded — not the total number of
-gradient updates. Off-GLADIUS and BRM-FPI issue extra dual-ascent updates per
-iteration; that cost is reported separately in the wall-clock table rather than
-folded into this axis.
-
-Usage:
-    python plot_main_figure.py [--out_dir DIR] [--optidice_lunarlander DIR]
-"""
 from __future__ import annotations
 
 import argparse

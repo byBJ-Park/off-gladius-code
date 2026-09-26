@@ -1,14 +1,4 @@
 #!/usr/bin/env python
-"""
-Shared Behavior Cloning (BC) baseline core.
-
-Trains a discrete-action policy via supervised cross-entropy classification
-on the offline dataset's (s,a) pairs, then evaluates it by environment
-rollout — a real trained-and-rolled-out BC baseline, as opposed to just
-reporting the dataset's raw mean episode return (which only reflects the
-*data-collection* policy's performance, not what a function-approximated
-imitator actually achieves).
-"""
 
 from __future__ import annotations
 
@@ -67,7 +57,6 @@ def _init_mlp(net: nn.Sequential, output_gain: float):
 
 
 class PolicyNetwork(nn.Module):
-    """obs_dim -> hidden -> hidden -> n_actions (logits)"""
 
     def __init__(self, obs_dim: int, n_actions: int, hidden_dim: int = 128):
         super().__init__()

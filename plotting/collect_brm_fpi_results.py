@@ -1,17 +1,4 @@
 #!/usr/bin/env python
-"""
-Copy the final 5-seed BRM-FPI (Antos et al. 2008) results out of Antos/results/
-and into results/, normalized to the same layout every other algorithm uses:
-
-    results/<env>_brm_fpi_run/
-        summary.json                  (schema-matched to the CQL/OptiDICE runs)
-        learning_curve_<tag>.npz      (steps, means, stds, all_curves, seeds)
-        learning_curve_<tag>.json
-        source_summary.json           (the untouched Antos summary, for provenance)
-
-Only the 5-seed base runs are collected. The 2-seed `*_extra` runs are ignored:
-the reported BRM-FPI numbers are 5 seeds, matching every other baseline.
-"""
 from __future__ import annotations
 
 import json

@@ -1,18 +1,4 @@
 #!/usr/bin/env python
-"""
-Ablation figures for Off-GLADIUS on LunarLander-v3, from results/ablation/.
-
-Two ablations, each sharing the main run as its baseline cell:
-    temperature lambda in {0.01, 0.1, 1.0}   at xi_steps_per_q = 10
-    xi_steps_per_q in {1, 5, 10, 20}         at lambda = 0.1
-
-Produces, for each ablation, a learning-curve figure in the same style as the
-main per-environment figures, plus a compact final-performance figure with
-error bars over the final 20% of evaluations.
-
-Usage:
-    python plot_ablation.py [--out_dir DIR]
-"""
 from __future__ import annotations
 
 import argparse

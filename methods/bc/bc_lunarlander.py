@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-"""BC baseline for LunarLander-v3. Trained-and-rolled-out imitation policy."""
 from __future__ import annotations
 
 import argparse

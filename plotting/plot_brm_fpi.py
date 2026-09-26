@@ -1,12 +1,4 @@
 #!/usr/bin/env python
-"""
-Standalone BRM-FPI (Antos et al. 2008) learning-curve plot, 3-panel
-(CartPole-v1 / Acrobot-v1 / LunarLander-v3), combining each env's 5-seed
-base run with its 2-seed extra run (7 seeds total).
-
-Usage:
-    python plot_brm_fpi.py [--out_path FILE]
-"""
 from __future__ import annotations
 
 import argparse
