@@ -17,9 +17,8 @@ THRESHOLD = 200.0
 DATASET_MEAN = 13.58
 FINAL_WINDOW_FRAC = 0.2
 
-BASELINE_RUN = "lunarlander_off_gladius_run"  # lambda=0.1, xi=10, the main-table run
+BASELINE_RUN = "lunarlander_off_gladius_run"
 
-# ablation -> cell label -> (source run dir or None, config dict)
 _ABL_RUNS = "ablation_runs"
 
 GRIDS = {

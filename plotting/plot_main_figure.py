@@ -15,15 +15,12 @@ import matplotlib.pyplot as plt
 _REPO_ROOT = Path(__file__).resolve().parent
 _RESULTS = _REPO_ROOT / "results"
 
-# (display name, env key, output stem, solved threshold, dataset mean return)
 ENVS = [
     ("CartPole-v1", "cartpole", "main_cartpole", 475.0, 66.90),
     ("Acrobot-v1", "acrobot", "main_acrobot", -100.0, -240.06),
     ("LunarLander-v3", "lunarlander", "main_lunarlander", 200.0, 13.58),
 ]
 
-# Colors follow the original Figure 1: Off-GLADIUS red, CQL blue, OptiDICE
-# purple; BRM-FPI takes brown and SBEED olive.
 METHODS = [
     ("Off-GLADIUS", "tab:red", {
         "cartpole": "cartpole_off_gladius_run",
@@ -37,10 +34,7 @@ METHODS = [
     }),
     ("OptiDICE", "tab:purple", {
         "cartpole": "cartpole_optidice_run",
-        # Best-performing cell of the Acrobot learning-rate grid that keeps
-        # lr_nu at the value reported for the other environments.
         "acrobot": "odgrid_acrobot/nu3e-4_phi1e-4",
-        # Best cell of the LunarLander learning-rate grid (lr_nu 3e-4, lr_phi 3e-4).
         "lunarlander": "lunarlander_optidice_nu3e-04_phi3e-04_5seed",
     }),
     ("BRM-FPI", "tab:brown", {
@@ -48,8 +42,6 @@ METHODS = [
         "acrobot": "acrobot_brm_fpi_run",
         "lunarlander": "lunarlander_brm_fpi_run",
     }),
-    # SBEED with one rho step per (V, pi) step, as in Algorithm 2 of Dai et al.
-    # (2018); cells chosen from the rho_steps=1 lambda axis and lr grids.
     ("SBEED", "tab:olive", {
         "cartpole": "sbeed_cartpole_lam_rho1/lam0.1",
         "acrobot": "sbeed_acro_lrgrid_rho1/lam0.01_v3e-5_rho3e-3",
@@ -58,9 +50,6 @@ METHODS = [
 ]
 
 FINAL_WINDOW_FRAC = 0.2
-# "Iteration", not "Update Step": the number of gradient updates per iteration
-# differs by method (CQL 1, OptiDICE 2, Off-GLADIUS and BRM-FPI 6 or 11), so a
-# name in terms of updates would not mean the same thing across curves.
 XLABEL = "Iteration"
 
 
@@ -112,8 +101,6 @@ def main():
                 print(f"[skip] {env_name} / {label}: no data in {run_dir}")
                 row[label] = None
                 continue
-            # Off-GLADIUS is drawn last in z-order and heavier so it is not
-            # buried where the baselines overlap it.
             ours = label == "Off-GLADIUS"
             ax.plot(curve["steps"], curve["means"], color=color, label=label,
                     linewidth=3.2 if ours else 1.8, zorder=10 if ours else 3)

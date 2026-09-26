@@ -7,7 +7,6 @@ import torch, torch.nn as nn
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
 
-# GPU
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def set_seed(seed: int):
@@ -17,7 +16,6 @@ def set_seed(seed: int):
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-# Q-Network
 class QNetwork(nn.Module):
     def __init__(self, obs_dim, act_dim):
         super().__init__()
@@ -28,8 +26,7 @@ class QNetwork(nn.Module):
         )
     def forward(self,x): return self.net(x)
 
-# Config
-@dataclass # __init__, __repr__ (촐력포맷), __eq__ (비교 연산) 자동으로 지원
+@dataclass
 class Config:
     env_id: str = "LunarLander-v3"
     seed: int = 1
@@ -39,7 +36,6 @@ class Config:
     random_ratio: float = 0.3
     log_interval: int = 100_000
 
-# Model loader
 def load_behavior_model(ckpt_path):
     env=gym.make("LunarLander-v3")
     obs_dim=env.observation_space.shape[0]
@@ -47,9 +43,9 @@ def load_behavior_model(ckpt_path):
     env.close()
 
     q_net=QNetwork(obs_dim,act_dim).to(DEVICE)
-    ckpt=torch.load(ckpt_path,map_location=DEVICE) #압축된 파일 복구, 현 디바이스로 텐서를 변환해서 로딩.
+    ckpt=torch.load(ckpt_path,map_location=DEVICE)
 
-    if isinstance(ckpt,dict) and "q" in ckpt: #파이썬은 앞의 isinstance가 False인 경우 뒷 조건을 보지 않고 넘어간다. ckpt가 dict가 아닌데 뒷 코드 실행 시 오류가 날 수 있다.
+    if isinstance(ckpt,dict) and "q" in ckpt:
         q_net.load_state_dict(ckpt["q"])
     else:
         q_net.load_state_dict(ckpt)
@@ -57,7 +53,6 @@ def load_behavior_model(ckpt_path):
     q_net.eval()
     return q_net
 
-# Dataset collector
 def collect_dataset(cfg: Config):
     set_seed(cfg.seed)
     env=gym.make(cfg.env_id)
@@ -71,10 +66,10 @@ def collect_dataset(cfg: Config):
 
     for t in range(cfg.total_steps):
         if np.random.rand() < cfg.random_ratio:
-            act = env.action_space.sample()  # 30% random
+            act = env.action_space.sample()
         else:
             obs_t = torch.tensor(obs, dtype=torch.float32, device=DEVICE).unsqueeze(0)
-            act = int(torch.argmax(q_model(obs_t), dim=1).item())  # 70% greedy
+            act = int(torch.argmax(q_model(obs_t), dim=1).item())
 
         next_obs,r,terminated,truncated,_=env.step(act)
         done=terminated or truncated
@@ -102,7 +97,6 @@ def collect_dataset(cfg: Config):
 
     return data, ep_returns
 
-# Main
 if __name__=="__main__":
     cfg=Config(env_id="LunarLander-v3",seed=1,ckpt_path="ddqn_perfect_lunarlander.pt")
     d, ep_rets = collect_dataset(cfg)

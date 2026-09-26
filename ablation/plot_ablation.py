@@ -19,7 +19,6 @@ _ABL = _RESULTS / "ablation"
 THRESHOLD = 200.0
 DATASET_MEAN = 13.58
 
-# ablation dir -> (cell order, x tick labels, axis label, output stem)
 ABLATIONS = {
     "temperature_lambda": (
         ["lam0.01", "lam0.1", "lam1.0"],
@@ -65,13 +64,10 @@ def main() -> None:
             print(f"[skip] {ablation}: missing cells {missing}")
             continue
 
-        # Ordered sweep, so a sequential colormap reads better than categorical;
-        # the best-performing cell is pulled out in red.
         colors = list(plt.cm.viridis(np.linspace(0.15, 0.85, len(loaded))))
         best = int(np.argmax([d["cell_mean"] for _, d in loaded]))
         colors[best] = matplotlib.colors.to_rgba("tab:red")
 
-        # ── learning curves ──────────────────────────────────────────────
         fig, ax = plt.subplots(figsize=(6.5, 4.5))
         for i, ((lab, d), color) in enumerate(zip(loaded, colors)):
             ax.plot(d["steps"], d["means"], color=color,
@@ -92,7 +88,6 @@ def main() -> None:
         fig.savefig(out_dir / f"{stem}_curves.pdf", bbox_inches="tight")
         plt.close(fig)
 
-        # ── final performance with error bars ────────────────────────────
         fig, ax = plt.subplots(figsize=(5.0, 4.0))
         xs = np.arange(len(loaded))
         means = np.array([d["cell_mean"] for _, d in loaded])

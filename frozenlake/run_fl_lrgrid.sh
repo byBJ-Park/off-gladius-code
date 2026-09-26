@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Off-GLADIUS learning-rate grid on tabular FrozenLake, at K_xi = 1 (the best
-# cell of the ascent-step sweep). Same grid the paper searches for the deep
-# runs: lr_q in {1e-5, 3e-5, 3e-4}, lr_xi in {1e-4, 3e-4, 3e-3}.
 cd "$(dirname "$0")"
 for LRQ in 1e-5 3e-5 3e-4; do
   for LRX in 1e-4 3e-4 3e-3; do

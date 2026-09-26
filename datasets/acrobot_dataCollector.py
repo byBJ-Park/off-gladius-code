@@ -8,7 +8,6 @@ import torch
 import torch.nn as nn
 import matplotlib.pyplot as plt
 
-# 1. Device Setup
 DEVICE = torch.device("cpu")
 
 def set_seed(seed: int):
@@ -37,7 +36,6 @@ class Config:
     
     total_steps: int = 1_000_000 
     
-    # 30% random
     random_ratio: float = 0.3  
     log_interval: int = 100_000
 
@@ -45,7 +43,6 @@ def load_behavior_model(ckpt_path, obs_dim, act_dim):
     model = PolicyNetwork(obs_dim, act_dim).to(DEVICE)
     print(f"Loading weights from: {ckpt_path}")
     try:
-        # map_location을 사용하여 이전 학습 장소와 상관없이 현재 DEVICE로 로드하고 딕셔너리로 만든다.
         state_dict = torch.load(ckpt_path, map_location=DEVICE)
         model.load_state_dict(state_dict) 
     except FileNotFoundError:
@@ -80,9 +77,7 @@ def collect_dataset(cfg: Config):
             act = env.action_space.sample()
 
         next_obs, r, terminated, truncated, _ = env.step(act)
-        #done = terminated or truncated
         
-        # 데이터 저장
         data["obs"].append(obs)
         data["act"].append(act)
         data["rew"].append(r)

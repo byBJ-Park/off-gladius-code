@@ -18,11 +18,6 @@ N_STATES = 64
 N_ACTIONS = 4
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# Environment, ground truth, dataset
-# ══════════════════════════════════════════════════════════════════════════════
-
-
 @dataclass
 class Env:
 
@@ -109,11 +104,6 @@ def collect_dataset(env_tables: Env, n_episodes: int, expert_ratio: float,
     )
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# Metrics
-# ══════════════════════════════════════════════════════════════════════════════
-
-
 def q_error_under_pi_star(env_tables: Env, q: np.ndarray, horizon: int = 400) -> dict:
     return st.exact_q_l2_metrics_under_policy(
         probs=env_tables.probs, next_states=env_tables.next_states,
@@ -155,11 +145,6 @@ def greedy_policy_return(env_tables: Env, q: np.ndarray, horizon: int = 400) -> 
         if state_dist.sum() <= 0:
             break
     return total
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# Shared training scaffolding
-# ══════════════════════════════════════════════════════════════════════════════
 
 
 def _soft_value(q: torch.Tensor, temperature: float) -> torch.Tensor:
@@ -242,14 +227,10 @@ class TrainConfig:
     hidden_dim: int = 64
     n_hidden: int = 2
     param_clip: float = 10.0
-    # BRM-FPI only
     outer_rounds: int = 10
-    # CQL only
     cql_alpha: float = 1.0
     target_update_freq: int = 100
-    # OptiDICE only
     alpha: float = 1.0
-    # SBEED only
     eta: float = 0.1
     lr_pi: float = 1e-4
 
@@ -269,11 +250,6 @@ def _record(log: list, step: int, env_tables: Env, data: Dataset, q_np: np.ndarr
         "bellman_residual": empirical_bellman_residual(env_tables, data, q_np),
         "greedy_return": greedy_policy_return(env_tables, q_np),
     })
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# Off-GLADIUS
-# ══════════════════════════════════════════════════════════════════════════════
 
 
 def train_off_gladius(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
@@ -317,11 +293,6 @@ def train_off_gladius(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: in
     return {"q": q.full(), "log": log, "algorithm": "off_gladius"}
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# BRM-FPI (Antos et al. 2008)
-# ══════════════════════════════════════════════════════════════════════════════
-
-
 def train_brm_fpi(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
@@ -338,7 +309,7 @@ def train_brm_fpi(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -
     step = 0
 
     for _ in range(cfg.outer_rounds):
-        pi_k = torch.as_tensor(q.full().argmax(axis=1))  # frozen policy for this round
+        pi_k = torch.as_tensor(q.full().argmax(axis=1))
 
         for _ in range(inner_steps):
             for _ in range(cfg.dual_steps_per_q):
@@ -355,7 +326,7 @@ def train_brm_fpi(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -
             s, a, r, s2, d = _batch(rng, data, cfg.batch_size)
             q_next = q.at(s2, pi_k[s2])
             q_next = torch.where(d, torch.zeros_like(q_next), q_next)
-            y = r + gamma * q_next  # gradient flows into Q through y, as in Antos
+            y = r + gamma * q_next
             with torch.no_grad():
                 h_sa = h.at(s, a)
             td = y - q.at(s, a)
@@ -369,11 +340,6 @@ def train_brm_fpi(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -
                 _record(log, step, env_tables, data, q.full())
 
     return {"q": q.full(), "log": log, "algorithm": "brm_fpi"}
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# SBEED (Dai et al. 2018)
-# ══════════════════════════════════════════════════════════════════════════════
 
 
 def train_sbeed(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
@@ -413,8 +379,6 @@ def train_sbeed(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> 
         delta = r + gamma * v_next - lam * log_pi
         with torch.no_grad():
             rho_sa = rho.at(s, a)
-        # V(s') is kept attached inside delta: that is what lets the -eta term
-        # cancel the double-sampling variance, as in the paper's Theorem 4.
         loss = ((delta - v.scalar(s)) ** 2 - cfg.eta * (delta - rho_sa) ** 2).mean()
         opt_v.zero_grad(); opt_pi.zero_grad()
         loss.backward()
@@ -429,11 +393,6 @@ def train_sbeed(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> 
     q_final = q_from_v(v.full().squeeze(-1))
     return {"q": q_final, "v": v.full().squeeze(-1),
             "logits": logits.full(), "log": log, "algorithm": "sbeed"}
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# CQL
-# ══════════════════════════════════════════════════════════════════════════════
 
 
 def train_cql(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
@@ -472,11 +431,6 @@ def train_cql(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> di
     return {"q": q.full(), "log": log, "algorithm": "cql"}
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# OptiDICE
-# ══════════════════════════════════════════════════════════════════════════════
-
-
 def train_optidice(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
@@ -487,7 +441,6 @@ def train_optidice(env_tables: Env, data: Dataset, cfg: TrainConfig, seed: int) 
     opt_nu = torch.optim.Adam(nu.parameters(), lr=cfg.lr_q)
     opt_phi = torch.optim.Adam(phi.parameters(), lr=cfg.lr_dual)
 
-    # trans_s[i] starts an episode if i == 0 or the previous transition ended one
     init_mask = np.zeros(len(data), dtype=bool)
     init_mask[0] = True
     init_mask[1:] = data.done[:-1]

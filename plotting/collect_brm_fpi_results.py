@@ -16,10 +16,6 @@ _REPO_ROOT = Path(__file__).resolve().parent
 _ANTOS_RESULTS = _REPO_ROOT / "Antos" / "results"
 _RESULTS = _REPO_ROOT / "results"
 
-# (source summary, destination run dir, env id, success threshold)
-# CartPole and Acrobot point at the best cell of the outer-round (K) sweep run
-# for the rebuttal, so BRM-FPI is reported at its tuned setting rather than at
-# the first configuration tried. LunarLander was already the tuned run.
 SOURCES = [
     ("brm_fpi_CartPolev1_h5_K1/summary_20260818_200127.json", "cartpole_brm_fpi_run", "CartPole-v1", 475.0),
     ("lrgrid/lrq3e-4_lrh3e-4/summary_20260827_002659.json", "acrobot_brm_fpi_run", "Acrobot-v1", -100.0),
@@ -28,8 +24,6 @@ SOURCES = [
 
 FINAL_WINDOW_FRAC = 0.2
 
-# Same panel layout the other algorithms' per-run plots use; brown keeps
-# BRM-FPI distinct from Off-GLADIUS (red), OptiDICE (purple) and CQL (blue).
 BRM_COLOR = "tab:brown"
 
 
@@ -44,9 +38,6 @@ def plot_learning_curve(steps, means, stds, dataset_mean, threshold,
                    label=f"Dataset Mean Return ({dataset_mean:.0f})")
     ax.axhline(threshold, color="tab:orange", linestyle="--", linewidth=1.5,
                label=f"Solved Threshold ({threshold:.0f})")
-    # Same unit the other algorithms plot against: primal (Q) update count, not
-    # total gradient updates. BRM-FPI issues h_steps_per_q dual updates on top of
-    # each Q update, which the wall-clock table accounts for separately.
     ax.set_xlabel("Ascent-Descent Iteration")
     ax.set_ylabel("Average Episode Return")
     ax.set_title(env_name)
@@ -71,8 +62,6 @@ def main() -> None:
         steps = np.array(d["learning_curve_steps"])
         seeds = d["seeds"]
 
-        # Per-seed curves exist for the reruns; the LunarLander summary predates
-        # that field, so fall back to the aggregate mean/std it does store.
         if "learning_curve_per_seed" in d:
             matrix = np.array(d["learning_curve_per_seed"], dtype=float)
             means = matrix.mean(axis=0)
@@ -82,11 +71,6 @@ def main() -> None:
             means = np.array(d["learning_curve_mean"], dtype=float)
             stds = np.array(d["learning_curve_std"], dtype=float)
 
-        # Last-20%-window average, the Table-1 cell convention used elsewhere.
-        # The source summaries already store this as cell_{mean,std}_last_window,
-        # computed per seed at run time, so prefer it: for the LunarLander run
-        # the per-seed curves were not saved and it is the only correct source
-        # for the std (averaging the per-step stds is a different quantity).
         window_start = max(0, int(len(steps) * (1 - FINAL_WINDOW_FRAC)))
         if d.get("cell_mean_last_window") is not None and d.get("cell_std_last_window") is not None:
             table1_mean = float(d["cell_mean_last_window"])

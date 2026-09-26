@@ -22,12 +22,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--temperature", type=float, default=0.001,
                    help="Entropy regularisation lambda; Q* is the soft optimum at this value.")
     p.add_argument("--is_slippery", action=argparse.BooleanOptionalAction, default=False)
-    # dataset
     p.add_argument("--n_episodes", type=int, default=20000)
     p.add_argument("--expert_ratio", type=float, default=0.3)
     p.add_argument("--epsilon", type=float, default=0.2)
     p.add_argument("--data_seed", type=int, default=0)
-    # training
     p.add_argument("--train_steps", type=int, default=30000)
     p.add_argument("--batch_size", type=int, default=1024)
     p.add_argument("--lr_q", type=float, default=3e-4)
